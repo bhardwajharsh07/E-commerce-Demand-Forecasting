@@ -125,3 +125,17 @@ pip install -r requirements.txt
 **Numerical and Categorical Features** are identified and processed  
 **Missing Values, Scaling and One-Hot Encoding** are handled using Scikit-learn Pipelines and ColumnTransformer  
 **Reusable Preprocessing Pipeline** is saved and verified  
+
+## Update 5
+
+**LightGBM Forecasting Model** is implemented  
+**Hyperparameter Tuning** is performed using GridSearchCV  
+**Time-Series Cross-Validation** is performed using 3 expanding-window splits  
+**Persistence Baseline Model** is implemented  
+**SARIMA Forecasting Model** is implemented  
+**Hybrid Forecasting Approach** (SARIMA + Persistence Fallback) is implemented  
+**Model Evaluation** is performed using MAE, RMSE and WAPE  
+**Final Model** is saved using Joblib  
+**Product-Level Demand Predictions** are generated  
+**Final Forecasting Results** are saved in CSV format  
+**Model Comparison and Performance Analysis** are completed

@@ -1,3 +1,4 @@
+
 import os
 import sys
 import pandas as pd
@@ -13,14 +14,16 @@ class DataIngestion:
             "data", "raw", "DataCoSupplyChainDataset.csv"
         )
         self.raw_data_path = os.path.join("artifacts", "raw.csv")
-        self.train_data_path = os.path.join("artifacts", "train.csv")
-        self.test_data_path = os.path.join("artifacts", "test.csv")
 
     def initiate_data_ingestion(self):
         try:
             logging.info("Starting data ingestion")
 
-            df = pd.read_csv(self.source_data_path, encoding="latin1")
+            # Load the original dataset.
+            df = pd.read_csv(
+                self.source_data_path,
+                encoding="latin1"
+            )
 
             if df.empty:
                 raise ValueError("The source dataset is empty.")
@@ -36,9 +39,12 @@ class DataIngestion:
             ]
 
             for col in date_cols:
-                df[col] = pd.to_datetime(df[col], errors="coerce")
+                df[col] = pd.to_datetime(
+                    df[col],
+                    errors="coerce"
+                )
 
-            # Use order date to preserve chronological order.
+            # Validate the order date column.
             order_date_col = "order date (DateOrders)"
 
             if order_date_col not in df.columns:
@@ -49,11 +55,15 @@ class DataIngestion:
             if df[order_date_col].isna().any():
                 raise ValueError(
                     "Order dates contain missing or invalid values. "
-                    "Inspect these records before splitting."
+                    "Inspect these records before proceeding."
                 )
 
-            df = df.sort_values(order_date_col).reset_index(drop=True)
+            # Sort transactions chronologically.
+            df = df.sort_values(
+                order_date_col
+            ).reset_index(drop=True)
 
+            # Save the processed raw dataset.
             os.makedirs("artifacts", exist_ok=True)
 
             df.to_csv(
@@ -61,50 +71,12 @@ class DataIngestion:
                 index=False
             )
 
-            # Split chronologically: earliest 80% for training,
-            # latest 20% for testing.
-            split_index = int(len(df) * 0.8)
-
-            if split_index == 0 or split_index == len(df):
-                raise ValueError(
-                    "Insufficient records for a train-test split."
-                )
-
-            # Keep all records from the same date in the same split.
-            unique_dates = df[order_date_col].drop_duplicates().sort_values()
-
-            date_split_index = int(len(unique_dates) * 0.8)
-
-            if date_split_index == 0 or date_split_index == len(unique_dates):
-                raise ValueError(
-                    "Insufficient unique dates for a chronological split."
-                )
-
-            split_date = unique_dates.iloc[date_split_index]
-
-            train_set = df[df[order_date_col] < split_date].copy()
-            test_set = df[df[order_date_col] >= split_date].copy()
-
-            if train_set.empty or test_set.empty:
-                raise ValueError(
-                    "Chronological split produced an empty dataset."
-                )
-
-            train_set.to_csv(self.train_data_path, index=False)
-            test_set.to_csv(self.test_data_path, index=False)
-
             logging.info(
-                f"Training data: {train_set.shape[0]} rows"
-            )
-            logging.info(
-                f"Testing data: {test_set.shape[0]} rows"
-            )
-            logging.info(
-                f"Chronological split date: {split_date}"
+                f"Saved processed raw data to {self.raw_data_path}"
             )
             logging.info("Data ingestion completed successfully")
 
-            return self.train_data_path, self.test_data_path
+            return self.raw_data_path
 
         except Exception as e:
             logging.error("Data ingestion failed")

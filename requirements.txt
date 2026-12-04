@@ -1,6 +1,10 @@
-pandas
 numpy
+pandas
 scikit-learn
+lightgbm
+statsmodels
+joblib
 matplotlib
-seaborn 
+seaborn
 jupyter
+jupyterlab
