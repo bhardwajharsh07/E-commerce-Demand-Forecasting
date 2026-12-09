@@ -45,6 +45,7 @@ class FeatureEngineering:
             self.date_col,
             self.product_col,
             self.target_col,
+            "Order Status",
             "Category Name",
             "Department Name",
             "Product Price"
@@ -61,6 +62,36 @@ class FeatureEngineering:
             )
 
         df = df[required_cols].copy()
+
+        # Exclude cancelled and suspected-fraud orders
+        status = (
+            df["Order Status"]
+            .astype("string")
+            .str.strip()
+            .str.upper()
+        )
+
+        excluded_statuses = {
+            "CANCELED",
+            "SUSPECTED_FRAUD"
+        }
+
+        excluded_mask = status.isin(excluded_statuses)
+
+        excluded_count = int(excluded_mask.sum())
+
+        df = df.loc[~excluded_mask].copy()
+
+        if df.empty:
+            raise ValueError("No eligible orders remain after filtering.")
+
+        logging.info(
+            f"Excluded {excluded_count} cancelled/fraud orders"
+        )
+
+        logging.info(
+            f"Retained {len(df)} eligible orders"
+        )
 
         # Convert dates and numeric values.
         df[self.date_col] = pd.to_datetime(
@@ -377,43 +408,110 @@ class FeatureEngineering:
         return df
 
     # --------------------------------------------------
-    # 4. GLOBAL CHRONOLOGICAL TRAIN-TEST SPLIT
+    # PRODUCT-WISE CHRONOLOGICAL TRAIN-TEST SPLIT
     # --------------------------------------------------
 
     def chronological_split(self, df):
 
-        logging.info("Creating chronological train-test split")
-
-        unique_dates = (
-            df["date"]
-            .drop_duplicates()
-            .sort_values()
-            .reset_index(drop=True)
+        logging.info(
+            "Creating product-wise chronological 90:10 train-test split"
         )
 
-        split_index = int(len(unique_dates) * 0.8)
+        train_frames = []
+        test_frames = []
 
-        if split_index == 0 or split_index >= len(unique_dates):
-            raise ValueError(
-                "Insufficient dates for chronological splitting."
+        # Split each product independently.
+        for product_id, product_df in df.groupby(
+            self.product_col
+        ):
+
+            # Sort each product's records chronologically.
+            product_df = product_df.sort_values(
+                "date"
+            ).copy()
+
+            total_records = len(product_df)
+
+            # At least one record must be available
+            # in both training and testing.
+            if total_records < 2:
+                raise ValueError(
+                    f"Product {product_id} has insufficient "
+                    f"records for train-test splitting."
+                )
+
+            # Calculate the 90:10 split.
+            split_index = int(total_records * 0.90)
+
+            # Guarantee at least one record in each set.
+            split_index = max(
+                1,
+                min(split_index, total_records - 1)
             )
 
-        split_date = unique_dates.iloc[split_index]
+            product_train = product_df.iloc[
+                :split_index
+            ].copy()
 
-        train_df = df[
-            df["date"] < split_date
-        ].copy()
+            product_test = product_df.iloc[
+                split_index:
+            ].copy()
 
-        test_df = df[
-            df["date"] >= split_date
-        ].copy()
+            train_frames.append(product_train)
+            test_frames.append(product_test)
+
+        # Combine all product-level splits.
+        train_df = pd.concat(
+            train_frames,
+            ignore_index=True
+        )
+
+        test_df = pd.concat(
+            test_frames,
+            ignore_index=True
+        )
+
+        # Sort final datasets.
+        train_df = train_df.sort_values(
+            [self.product_col, "date"]
+        ).reset_index(drop=True)
+
+        test_df = test_df.sort_values(
+            [self.product_col, "date"]
+        ).reset_index(drop=True)
 
         if train_df.empty or test_df.empty:
             raise ValueError(
-                "Chronological split produced an empty dataset."
+                "Product-wise split produced an empty dataset."
             )
 
-        logging.info(f"Split date: {split_date}")
+        # Verify that every product exists in both datasets.
+        train_products = set(
+            train_df[self.product_col].unique()
+        )
+
+        test_products = set(
+            test_df[self.product_col].unique()
+        )
+
+        if train_products != test_products:
+            raise ValueError(
+                "Some products are missing from training or testing."
+            )
+
+        # Verify chronological separation for every product.
+        train_max_dates = (
+            train_df.groupby(self.product_col)["date"].max()
+        )
+
+        test_min_dates = (
+            test_df.groupby(self.product_col)["date"].min()
+        )
+
+        if not (train_max_dates < test_min_dates).all():
+            raise ValueError(
+                "Chronological overlap detected for one or more products."
+            )
 
         logging.info(
             f"Training records: {len(train_df)}"
@@ -424,16 +522,29 @@ class FeatureEngineering:
         )
 
         logging.info(
-            f"Training products: "
-            f"{train_df[self.product_col].nunique()}"
+            f"Training products: {len(train_products)}"
         )
 
         logging.info(
-            f"Testing products: "
-            f"{test_df[self.product_col].nunique()}"
+            f"Testing products: {len(test_products)}"
+        )
+
+        logging.info(
+            f"Overall training percentage: "
+            f"{len(train_df) / (len(train_df) + len(test_df)) * 100:.2f}%"
+        )
+
+        logging.info(
+            f"Overall testing percentage: "
+            f"{len(test_df) / (len(train_df) + len(test_df)) * 100:.2f}%"
+        )
+
+        logging.info(
+            "Product-wise chronological split completed successfully."
         )
 
         return train_df, test_df
+
 
     # --------------------------------------------------
     # 5. MAIN FEATURE ENGINEERING PIPELINE
