@@ -78,8 +78,26 @@ class FinalForecaster:
             for col in self.numerical_features + [self.target]:
                 df[col] = pd.to_numeric(df[col], errors="coerce")
 
-        if train["date"].max() >= test["date"].min():
-            raise ValueError("Training and test dates overlap.")
+        # Validate chronological separation independently
+        # for every product.
+
+        train_max_dates = (
+            train.groupby(self.product)["date"].max()
+        )
+
+        test_min_dates = (
+            test.groupby(self.product)["date"].min()
+        )
+
+        if set(train_max_dates.index) != set(test_min_dates.index):
+            raise ValueError(
+                "Training and testing do not contain the same products."
+            )
+
+        if not (train_max_dates < test_min_dates).all():
+            raise ValueError(
+                "Training and test dates overlap for one or more products."
+            )
 
         if train[self.target].isna().any():
             raise ValueError("Training target contains missing values.")
@@ -103,8 +121,42 @@ class FinalForecaster:
 
         return train, test, train_mature, test_mature
 
+
     # --------------------------------------------------
-    # 2. LIGHTGBM
+    # 2. PRODUCT HISTORY CLASSIFICATION
+    # --------------------------------------------------
+
+    def classify_products(self, train):
+
+        product_history = (
+            train.groupby(self.product)
+            .size()
+            .reset_index(name="training_days")
+        )
+
+        product_history["Classification"] = np.select(
+            [
+                product_history["training_days"] >= 30,
+                product_history["training_days"] < 30
+            ],
+            [
+                "Established",
+                "Limited history"
+            ],
+            default="Unseen"
+        )
+
+        print("\nPRODUCT HISTORY CLASSIFICATION")
+        print(
+            product_history["Classification"]
+            .value_counts()
+            .to_string()
+        )
+
+        return product_history
+
+    # --------------------------------------------------
+    # 3. LIGHTGBM
     # --------------------------------------------------
 
     def create_lightgbm_pipeline(self):
@@ -144,7 +196,7 @@ class FinalForecaster:
         ])
 
     # --------------------------------------------------
-    # 3. LIGHTGBM HYPERPARAMETER TUNING
+    # 4. LIGHTGBM HYPERPARAMETER TUNING
     # --------------------------------------------------
 
     def tune_lightgbm(self, train_mature):
@@ -215,7 +267,7 @@ class FinalForecaster:
         return search.best_estimator_, search.best_params_, -search.best_score_
 
     # --------------------------------------------------
-    # 3. METRICS
+    # 5. METRICS
     # --------------------------------------------------
 
     def calculate_metrics(self, actual, predicted):
@@ -260,7 +312,7 @@ class FinalForecaster:
         })
 
     # --------------------------------------------------
-    # 4. SARIMA ROLLING ONE-STEP FORECAST
+    # 6. SARIMA ROLLING ONE-STEP FORECAST
     # --------------------------------------------------
 
     def sarima_predictions(self, train, test):
@@ -356,7 +408,7 @@ class FinalForecaster:
         return predictions, sorted(set(failed_products))
 
     # --------------------------------------------------
-    # 5. EVALUATION
+    # 7. EVALUATION
     # --------------------------------------------------
 
     def run(self):
@@ -368,6 +420,7 @@ class FinalForecaster:
         train, test, train_mature, test_mature = (
             self.load_data()
         )
+        product_classification = self.classify_products(train)
 
         print("Mature training records:", len(train_mature))
         print("Mature test records:", len(test_mature))
