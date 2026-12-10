@@ -138,4 +138,14 @@ pip install -r requirements.txt
 **Final Model** is saved using Joblib  
 **Product-Level Demand Predictions** are generated  
 **Final Forecasting Results** are saved in CSV format  
-**Model Comparison and Performance Analysis** are completed
+**Model Comparison and Performance Analysis** are completed  
+
+
+## Update 6
+
+**Cancelled and Suspected-Fraud Orders** are excluded from demand aggregation.  
+**Product-wise Chronological Train-Test Split** is implemented using a 90:10 ratio.  
+**Product History Classification** is implemented to identify established, limited-history and unseen products.  
+**Expanding-Window Time-Series Cross-Validation** is implemented for model validation.  
+**Inventory Optimization** is implemented using average daily demand, safety stock, reorder point and recommended stock target.  
+**Inventory Planning Assumptions** are documented, including a 7-day lead time, 7-day review period and 95% service level.  
