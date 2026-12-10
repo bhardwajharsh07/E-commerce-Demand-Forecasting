@@ -2,6 +2,7 @@
 from src.components.data_ingestion import DataIngestion
 from src.components.feature_engineering import FeatureEngineering
 from src.components.final_forecasting import FinalForecaster
+from src.components.inventory_optimization import InventoryOptimizer
 
 
 def main():
@@ -28,6 +29,12 @@ def main():
     forecaster = FinalForecaster()
     results = forecaster.run()
 
+    # Step 4: Inventory optimization
+    print("\n[4/4] Running inventory optimization...")
+
+    inventory_optimizer = InventoryOptimizer()
+    inventory_results = inventory_optimizer.run()
+
     print("\n" + "=" * 65)
     print("FORECASTING PIPELINE COMPLETED")
     print("=" * 65)
@@ -44,6 +51,7 @@ def main():
     print("- artifacts/model.pkl")
     print("- artifacts/final_forecasting/model_evaluation.csv")
     print("- artifacts/final_forecasting/product_predictions.csv")
+    print("- artifacts/inventory/inventory_recommendations.csv")
 
 
 if __name__ == "__main__":
