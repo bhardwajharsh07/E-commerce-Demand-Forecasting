@@ -1,0 +1,128 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>E-Commerce Demand Forecasting</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <h1>E-Commerce Demand Forecasting</h1>
+
+        <p>Predict daily product demand using machine learning.</p>
+
+        <div class="prediction-card">
+
+            <h2>Demand Prediction</h2>
+
+            <p>Select a product and forecast date.</p>
+
+            <form method="POST" action="/">
+
+                <div class="form-group">
+
+                    <label for="product_id">Product ID</label>
+
+                    <select
+                        name="product_id"
+                        id="product_id"
+                        required
+                    >
+
+                        <option value="">Select a product</option>
+
+                        {% for product in products %}
+
+                            <option
+                                value="{{ product }}"
+                                {% if selected_product == product %}selected{% endif %}
+                            >
+                                {{ product }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="form-group">
+
+                    <label for="forecast_date">Forecast Date</label>
+
+                    <input
+                        type="date"
+                        name="forecast_date"
+                        id="forecast_date"
+                        value="{{ selected_date }}"
+                        required
+                    >
+
+                    <small>
+                        Select the day immediately after the product's
+                        last available historical date.
+                    </small>
+
+                </div>
+
+                <button type="submit">
+                    Predict Demand
+                </button>
+
+            </form>
+
+            {% if prediction %}
+
+                <div class="result">
+
+                    <h3>Prediction Result</h3>
+
+                    <p>
+                        Product ID:
+                        <strong>{{ prediction["Product Card Id"] }}</strong>
+                    </p>
+
+                    <p>
+                        Forecast Date:
+                        <strong>{{ prediction["Forecast Date"] }}</strong>
+                    </p>
+
+                    <h2>
+                        {{ prediction["Predicted Daily Demand"] }}
+                        units
+                    </h2>
+
+                    <p>Predicted Daily Demand</p>
+
+                </div>
+
+            {% endif %}
+
+            {% if error %}
+
+                <div class="error">
+
+                    <strong>Prediction Error</strong>
+
+                    <p>{{ error }}</p>
+
+                </div>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</body>
+
+</html>
