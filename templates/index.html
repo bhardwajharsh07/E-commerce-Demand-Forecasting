@@ -6,31 +6,282 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>E-Commerce Demand Forecasting</title>
+    <title>E-Commerce Demand Forecasting Dashboard</title>
 
     <link rel="stylesheet"
-          href="{{ url_for('static', filename='style.css') }}">
+          href="{{ url_for('static', filename='style.css', v=2) }}">
 </head>
 
 <body>
 
     <div class="container">
 
-        <h1>E-Commerce Demand Forecasting</h1>
+        <!-- Page Header -->
+        <header class="page-header">
+            <h1>E-Commerce Demand Forecasting</h1>
+            <p>Analyze historical product demand and generate machine learning predictions.</p>
+        </header>
 
-        <p>Predict daily product demand using machine learning.</p>
 
-        <div class="prediction-card">
+        <!-- Business Overview -->
+        <section class="dashboard-overview">
+
+            <div class="section-heading">
+                <h2>Business Overview</h2>
+
+                <p>
+                    Historical demand analysis:
+                    {{ dashboard_metrics.date_start }}
+                    to
+                    {{ dashboard_metrics.date_end }}
+                </p>
+            </div>
+
+
+            <!-- KPI Cards -->
+            <div class="kpi-grid">
+
+                <div class="kpi-card">
+                    <p class="kpi-label">Total Products</p>
+
+                    <h3>
+                        {{ dashboard_metrics.total_products }}
+                    </h3>
+
+                    <p class="kpi-description">
+                        Products in the dataset
+                    </p>
+                </div>
+
+
+                <div class="kpi-card">
+                    <p class="kpi-label">Forecast Eligible</p>
+
+                    <h3>
+                        {{ dashboard_metrics.eligible_products }}
+                    </h3>
+
+                    <p class="kpi-description">
+                        Products with at least 30 observations
+                    </p>
+                </div>
+
+
+                <div class="kpi-card">
+                    <p class="kpi-label">Average Daily Demand</p>
+
+                    <h3>
+                        {{ "%.2f"|format(dashboard_metrics.average_daily_demand) }}
+                    </h3>
+
+                    <p class="kpi-description">
+                        Units per product per day
+                    </p>
+                </div>
+
+
+                <div class="kpi-card">
+                    <p class="kpi-label">Total Historical Demand</p>
+
+                    <h3>
+                        {{ "{:,.0f}".format(dashboard_metrics.total_historical_demand) }}
+                    </h3>
+
+                    <p class="kpi-description">
+                        Units across all products
+                    </p>
+                </div>
+
+            </div>
+
+
+            <!-- Additional Dataset Information -->
+            <p class="dashboard-note">
+
+                Limited-history products:
+                <strong>
+                    {{ dashboard_metrics.limited_history_products }}
+                </strong>
+
+                &nbsp; | &nbsp;
+
+                Categories:
+                <strong>
+                    {{ dashboard_metrics.categories }}
+                </strong>
+
+                &nbsp; | &nbsp;
+
+                Departments:
+                <strong>
+                    {{ dashboard_metrics.departments }}
+                </strong>
+
+            </p>
+
+            <p class="dashboard-note">
+                Note: These figures represent historical dataset information,
+                not current real-time demand.
+            </p>
+
+        </section>
+
+        
+        <!-- Product-Level Insights -->
+        <section class="product-insights-section">
+
+            <div class="section-heading">
+                <h2>Product-Level Insights</h2>
+                <p>
+                    Explore historical demand patterns and characteristics
+                    of individual products.
+                </p>
+            </div>
+
+            <!-- Product Selector -->
+            <form method="GET" action="/" class="insight-selector">
+
+                <label for="insight_product">
+                    Select Product
+                </label>
+
+                <select
+                    name="insight_product"
+                    id="insight_product"
+                    onchange="this.form.submit()"
+                >
+
+                    {% for product in products %}
+
+                        <option
+                            value="{{ product }}"
+                            {% if selected_insight_product == product|string %}selected{% endif %}
+                        >
+                            Product {{ product }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </form>
+
+
+            {% if product_insights %}
+
+                <div class="product-info">
+                    <h3>Product {{ product_insights.product_id }}</h3>
+
+                    <p>
+                        {{ product_insights.category }}
+                        &nbsp; | &nbsp;
+                        {{ product_insights.department }}
+                    </p>
+
+                    <p class="product-date-range">
+                        Historical coverage:
+                        {{ product_insights.start_date }}
+                        to
+                        {{ product_insights.end_date }}
+                    </p>
+                </div>
+
+
+                <!-- Product KPI Cards -->
+                <div class="product-kpi-grid">
+
+                    <div class="product-kpi-card">
+                        <p>Total Historical Demand</p>
+                        <h3>
+                            {{ "{:,.0f}".format(product_insights.total_demand) }}
+                        </h3>
+                        <span>Units sold</span>
+                    </div>
+
+                    <div class="product-kpi-card">
+                        <p>Average Daily Demand</p>
+                        <h3>
+                            {{ "%.2f"|format(product_insights.average_daily_demand) }}
+                        </h3>
+                        <span>Units per day</span>
+                    </div>
+
+                    <div class="product-kpi-card">
+                        <p>Demand Variability</p>
+                        <h3>
+                            {{ "%.2f"|format(product_insights.demand_std) }}
+                        </h3>
+                        <span>Standard deviation</span>
+                    </div>
+
+                    <div class="product-kpi-card">
+                        <p>Zero-Demand Days</p>
+                        <h3>
+                            {{ "%.2f"|format(product_insights.zero_demand_percentage) }}%
+                        </h3>
+                        <span>Percentage of observations</span>
+                    </div>
+
+                    <div class="product-kpi-card">
+                        <p>Product Price</p>
+                        <h3>
+                            ${{ "%.2f"|format(product_insights.price) }}
+                        </h3>
+                        <span>Listed product price</span>
+                    </div>
+
+                    <div class="product-kpi-card">
+                        <p>Historical Observations</p>
+                        <h3>
+                            {{ "{:,}".format(product_insights.history_days) }}
+                        </h3>
+                        <span>Recorded product-days</span>
+                    </div>
+
+                
+                </div>
+
+                <!-- Historical Demand Trend Chart -->
+                <div class="chart-card">
+
+                    <div class="section-heading">
+                        <h3>Historical Demand Trend</h3>
+                        <p>
+                            Daily demand compared with 7-day and
+                            30-day rolling averages (latest 180 observations).
+                        </p>
+                    </div>
+
+                    <div class="chart-container">
+                        <canvas id="demandTrendChart"></canvas>
+                    </div>
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+
+
+        <!-- Demand Prediction -->
+        <section class="prediction-card">
 
             <h2>Demand Prediction</h2>
 
-            <p>Select a product and forecast date.</p>
+            <p>
+                Select a product and forecast date to predict its daily demand.
+            </p>
+
 
             <form method="POST" action="/">
 
+                <!-- Product Selection -->
                 <div class="form-group">
 
-                    <label for="product_id">Product ID</label>
+                    <label for="product_id">
+                        Product ID
+                    </label>
 
                     <select
                         name="product_id"
@@ -38,13 +289,15 @@
                         required
                     >
 
-                        <option value="">Select a product</option>
+                        <option value="">
+                            Select a product
+                        </option>
 
                         {% for product in products %}
 
                             <option
                                 value="{{ product }}"
-                                {% if selected_product == product %}selected{% endif %}
+                                {% if selected_product == product|string %}selected{% endif %}
                             >
                                 {{ product }}
                             </option>
@@ -55,9 +308,13 @@
 
                 </div>
 
+
+                <!-- Forecast Date -->
                 <div class="form-group">
 
-                    <label for="forecast_date">Forecast Date</label>
+                    <label for="forecast_date">
+                        Forecast Date
+                    </label>
 
                     <input
                         type="date"
@@ -74,12 +331,16 @@
 
                 </div>
 
+
+                <!-- Submit Button -->
                 <button type="submit">
                     Predict Demand
                 </button>
 
             </form>
 
+
+            <!-- Prediction Result -->
             {% if prediction %}
 
                 <div class="result">
@@ -88,12 +349,16 @@
 
                     <p>
                         Product ID:
-                        <strong>{{ prediction["Product Card Id"] }}</strong>
+                        <strong>
+                            {{ prediction["Product Card Id"] }}
+                        </strong>
                     </p>
 
                     <p>
                         Forecast Date:
-                        <strong>{{ prediction["Forecast Date"] }}</strong>
+                        <strong>
+                            {{ prediction["Forecast Date"] }}
+                        </strong>
                     </p>
 
                     <h2>
@@ -101,27 +366,120 @@
                         units
                     </h2>
 
-                    <p>Predicted Daily Demand</p>
+                    <p>
+                        Predicted Daily Demand
+                    </p>
 
                 </div>
 
             {% endif %}
 
+
+            <!-- Prediction Error -->
             {% if error %}
 
                 <div class="error">
 
-                    <strong>Prediction Error</strong>
+                    <strong>
+                        Prediction Error
+                    </strong>
 
-                    <p>{{ error }}</p>
+                    <p>
+                        {{ error }}
+                    </p>
 
                 </div>
 
             {% endif %}
 
-        </div>
+        </section>
 
     </div>
+
+
+    {% if product_insights %}
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        const chartData = {{ product_insights.chart_data | tojson }};
+
+        const ctx = document.getElementById("demandTrendChart");
+
+        new Chart(ctx, {
+            type: "line",
+
+            data: {
+                labels: chartData.dates,
+
+                datasets: [
+                    {
+                        label: "Daily Demand",
+                        data: chartData.daily_demand,
+                        borderColor: "#3b82f6",
+                        backgroundColor: "rgba(59, 130, 246, 0.08)",
+                        borderWidth: 1.5,
+                        pointRadius: 0,
+                        tension: 0.2
+                    },
+                    {
+                        label: "7-Day Rolling Average",
+                        data: chartData.rolling_7,
+                        borderColor: "#16a34a",
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: "30-Day Rolling Average",
+                        data: chartData.rolling_30,
+                        borderColor: "#f59e0b",
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.3
+                    }
+                ]
+            },
+
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+
+                interaction: {
+                    intersect: false,
+                    mode: "index"
+                },
+
+                plugins: {
+                    legend: {
+                        position: "top"
+                    }
+                },
+
+                scales: {
+                    x: {
+                        ticks: {
+                            maxTicksLimit: 10
+                        },
+                        title: {
+                            display: true,
+                            text: "Date"
+                        }
+                    },
+
+                    y: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Demand (Units)"
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+
+    {% endif %}
 
 </body>
 
