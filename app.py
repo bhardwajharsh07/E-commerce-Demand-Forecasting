@@ -49,6 +49,34 @@ def calculate_dashboard_metrics():
 dashboard_metrics = calculate_dashboard_metrics()
 
 
+def calculate_top_products():
+
+    history = predictor.history
+
+    top_products = (
+        history.groupby("Product Card Id")["Order Item Quantity"]
+        .sum()
+        .sort_values(ascending=False)
+        .head(10)
+    )
+
+    chart_data = {
+        "product_ids": [
+            str(int(product_id))
+            for product_id in top_products.index
+        ],
+        "total_demand": [
+            float(demand)
+            for demand in top_products.values
+        ]
+    }
+
+    return chart_data
+
+
+# Calculate top 10 products once when the application starts.
+top_products_chart_data = calculate_top_products()
+
 
 def calculate_product_insights(product_id):
 
@@ -153,7 +181,8 @@ def home():
         selected_date=selected_date,
         dashboard_metrics=dashboard_metrics,
         selected_insight_product=selected_insight_product,
-        product_insights=product_insights
+        product_insights=product_insights,
+        top_products_chart_data=top_products_chart_data
     )
 
 

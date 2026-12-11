@@ -126,7 +126,29 @@
 
         </section>
 
-        
+
+        <!-- Top 10 Products by Historical Demand -->
+        <section class="top-products-section">
+
+            <div class="chart-card">
+
+                <div class="section-heading">
+                    <h2>Top 10 Products by Historical Demand</h2>
+                    <p>
+                        Products ranked by their total historical demand
+                        across the available dataset.
+                    </p>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="topProductsChart"></canvas>
+                </div>
+
+            </div>
+
+        </section>
+
+
         <!-- Product-Level Insights -->
         <section class="product-insights-section">
 
@@ -472,6 +494,59 @@
                         title: {
                             display: true,
                             text: "Demand (Units)"
+                        }
+                    }
+                }
+            }
+        });
+
+        // Top 10 Products by Historical Demand
+
+        const topProductsData = {{ top_products_chart_data | tojson }};
+
+        const topProductsCtx = document.getElementById("topProductsChart");
+
+        new Chart(topProductsCtx, {
+            type: "bar",
+
+            data: {
+                labels: topProductsData.product_ids.map(
+                    id => "Product " + id
+                ),
+
+                datasets: [{
+                    label: "Total Historical Demand",
+                    data: topProductsData.total_demand,
+                    backgroundColor: "#3b82f6",
+                    borderRadius: 5,
+                    borderWidth: 0
+                }]
+            },
+
+            options: {
+                indexAxis: "y",
+                responsive: true,
+                maintainAspectRatio: false,
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+
+                scales: {
+                    x: {
+                        beginAtZero: true,
+                        title: {
+                            display: true,
+                            text: "Total Demand (Units)"
+                        }
+                    },
+
+                    y: {
+                        title: {
+                            display: true,
+                            text: "Products"
                         }
                     }
                 }
