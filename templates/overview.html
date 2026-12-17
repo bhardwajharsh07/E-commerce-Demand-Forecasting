@@ -1,0 +1,42 @@
+{% extends 'base.html' %}{% block title %}Overview | DemandIQ{% endblock %}{% block heading %}Project overview{% endblock %}{% block content %}
+<section class="hero" aria-label="E-Commerce Demand Forecasting">
+    <div>
+        <span class="eyebrow">DEMANDIQ WORKSPACE</span>
+        <h2>A clearer view of what customers order.</h2>
+        <p>Explore the historical demand in the DataCo dataset, forecast product demand and review stock-planning recommendations.</p>
+    </div>
+    <a class="btn light" href="{{ url_for('forecast') }}">
+        Make a forecast <span>→</span>
+    </a>
+</section>
+<div class="section-title"><div><h2>At a glance</h2><p>A snapshot of the historical data used by this project.</p></div><span class="tag">DataCo Supply Chain</span></div>
+<div class="kpis">{% for label,value,note,cls in [('Products',metrics.total_products,'Unique products in the dataset','blue'),('Forecast eligible',metrics.eligible_products,'At least 30 observations','green'),('Average daily demand','%.2f'|format(metrics.average_daily_demand),'Units per product-day','orange'),('Total demand','{:,.0f}'.format(metrics.total_historical_demand),'Units across the dataset','purple')] %}<article class="kpi {{ cls }}"><span class="kpi-dot"></span><small>{{ label }}</small><strong>{{ value }}</strong><span>{{ note }}</span></article>{% endfor %}</div>
+<div class="meta">{{ metrics.limited_history_products }} products have limited history <span>•</span> {{ metrics.categories }} categories <span>•</span> {{ metrics.departments }} departments <span>•</span> {{ metrics.date_start }} to {{ metrics.date_end }}</div>
+<div class="columns"><section class="panel wide"><div class="panel-heading"><div><h3>Products with the highest total demand</h3><p>Sum of recorded order quantities across the available history.</p></div><span class="mini-label">TOP 10</span></div><div class="chart tall"><canvas id="topChart"></canvas></div></section>
+<section class="panel coverage wide">
+    <div class="coverage-intro">
+        <h3>Forecast coverage</h3>
+        <p>Products with enough observations for the forecasting workflow.</p>
+    </div>
+
+    <div class="coverage-stat">
+        <div class="big-number">
+            {{ metrics.eligible_products }}
+            <small>of {{ metrics.total_products }} products</small>
+        </div>
+
+        <div class="progress">
+            <span style="width:{{ metrics.eligible_products / metrics.total_products * 100 }}%"></span>
+        </div>
+
+        <p class="muted">
+            {{ metrics.limited_history_products }} products currently have limited history.
+        </p>
+    </div>
+
+    <a class="link coverage-link" href="{{ url_for('analytics') }}">
+        Browse product analytics →
+    </a>
+</section>
+</div>
+{% endblock %}{% block scripts %}<script>const d={{ top|tojson }};new Chart(document.getElementById('topChart'),{type:'bar',data:{labels:d.product_ids.map(x=>'Product '+x),datasets:[{data:d.total_demand,backgroundColor:['#3978c5','#27a58a','#e59a42','#8b6bc8','#dc7181','#4da6b8','#8ca64b','#d17a43','#6178bd','#b17eaa'],borderRadius:8,barThickness:20}]},options:{indexAxis:'y',maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.raw.toLocaleString()+' units'}}},scales:{x:{grid:{color:'#e9edf2'},ticks:{callback:v=>Number(v).toLocaleString()}},y:{grid:{display:false}}}}});</script>{% endblock %}

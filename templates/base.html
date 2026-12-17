@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}DemandIQ{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static',filename='css/style.css') }}">{% block head %}{% endblock %}</head>
+<body><div class="layout"><aside class="sidebar" id="sidebar">
+<a class="brand" href="{{ url_for('home') }}"><span class="brand-icon">D</span><span><b>DemandIQ</b><small>Demand & inventory workspace</small></span></a>
+<div class="nav-label">PROJECT</div><nav>
+{% for endpoint,label,icon in [('home','Overview','⌂'),('analytics','Product analytics','▥'),('forecast','Demand forecast','↗'),('inventory','Inventory planning','▤'),('analysis_page','Demand analysis','◷')] %}
+<a class="nav-link {% if request.endpoint==endpoint %}active{% endif %}" href="{{ url_for(endpoint) }}"><span>{{ icon }}</span>{{ label }}</a>{% endfor %}
+</nav><div class="sidebar-foot"><b>DataCo Supply Chain</b><small>Historical dataset · 2015–2018</small></div></aside>
+<main class="main"><header class="topbar"><button class="menu" onclick="document.getElementById('sidebar').classList.toggle('show')">☰</button><div><small>ECOMMERCE DEMAND PROJECT</small><h1>{% block heading %}Overview{% endblock %}</h1></div><span class="ready">● Local workspace</span></header>
+<div class="content">{% block content %}{% endblock %}</div><footer>DemandIQ <span>·</span> E-commerce demand forecasting and inventory planning</footer></main></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>{% block scripts %}{% endblock %}</body></html>
